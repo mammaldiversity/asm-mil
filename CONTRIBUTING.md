@@ -1,4 +1,4 @@
-# Contribting to this project
+# Contributing to this project
 
 ## Pre-requisites
 
@@ -7,7 +7,7 @@ Requirements for development:
 - [mil-kit](https://pypi.org/project/mil-kit/)
 - [python 3.10+](https://www.python.org/downloads/)
 
-To intall mil-kit, run the following command:
+To install mil-kit, run the following command:
 
 ```bash
 pip install mil-kit
@@ -15,48 +15,63 @@ pip install mil-kit
 
 If you are using [uv](https://astral.sh/uv/) for Python version management, you can create a virtual environment and install the dependencies as follows:
 
-```bashbash
+```bash
 uv tool install mil-kit
 ```
 
 ## Release process
 
-### Convert the PSD files release by the ASM MIL committee to webp format. It will also remove all the non-image layers.
+### Generate the watermarked images (one command)
 
-Run the following command to convert the PSD files to webp format.
+The ASM MIL committee shares new images as zip downloads of PSD files (e.g. `OneDrive_1_12-2-2026.zip`). The `process` command turns them into the 540px watermarked WebP images used in this repository. It:
+
+1. Checks that every zip is intact. If any download is incomplete or corrupt, it stops before processing anything and lists the files to re-download.
+2. Extracts the PSD files.
+3. Removes all non-image layers and resizes to 540px.
+4. Adds the watermark using the MIL metadata file.
+
+Put the zip files in one folder, then run:
+
+```bash
+uvx mil-kit process -i path/to/zip/folder -m path/to/mil/excel/metadata.xlsx -f webp --max-resolution 540 -o watermark-540px
+```
+
+Or if you are using pip:
+
+```bash
+mil-kit process -i path/to/zip/folder -m path/to/mil/excel/metadata.xlsx -f webp --max-resolution 540 -o watermark-540px
+```
+
+> **Important**: Make sure to set `--max-resolution 540` and `-f webp` so the images match the size and format used by the ASM MDD website.
+
+Check the summary at the end. Images that failed are copied to `watermark-540px/failed_files/`, and images with no match in the metadata are copied to `watermark-540px/no_metadata/`. Neither folder should be copied to this repository.
+
+> **Note**: `process` requires mil-kit 0.11.0 or later. With older versions, use the step-by-step commands below.
+
+### Alternative: step by step
+
+If the PSD files are already extracted, you can run each step on its own.
+
+Convert the PSD files to webp format. This also removes all the non-image layers:
 
 ```bash
 uvx mil-kit export -d path/to/psd/files -r --max-resolution 540 -f webp -o path/to/webp/output
 ```
 
-Or if you are using pip:
-
-```bash
-mil-kit export -d path/to/psd/files -r --max-resolution 540 -f webp -o path/to/webp/output
-```
-
-> **Important**: Make sure to set the `--max-resolution` flag to `540` to ensure that the images are resized to a maximum resolution supported by the ASM MDD website.
-
-### Generate watermarked images for the web catalog
-
-Run the following command to generate watermarked images for the web catalog:
+Then generate the watermarked images:
 
 ```bash
 uvx mil-kit watermark -d path/to/webp/output -r -o watermark-540px -f webp -m path/to/mil/excel/metadata
 ```
 
-Or if you are using pip:
+If you are using pip, drop `uvx` from the commands above.
 
-```bash
-mil-kit watermark -d path/to/webp/output -r -o watermark-540px -f webp -m path/to/mil/excel/metadata
-```
-
-### Copy the watermarked images to the this repository
+### Copy the watermarked images to this repository
 
 Run the following command to copy the watermarked images to this repository:
 
 ```bash
-cp -r watermark-540px/*.webp images-540px-webp/
+cp watermark-540px/*.webp images-540px-webp/
 ```
 
 ### Update the metadata
@@ -72,7 +87,8 @@ cp -r path/to/mil/excel/metadata.xlsx metadata/
 
 After updating the images and metadata, commit and push the changes to this repository:
 
-```bashgit add .
+```bash
+git add .
 git commit -m "Update images and metadata for the ASM MIL web catalog"
 git push origin main
 ```
